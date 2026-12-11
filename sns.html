@@ -260,6 +260,12 @@
     <h2 class="eq-h2">이번 주 추적 브랜드 게시물</h2>
     <p class="eq-note">계정별로 참여가 큰 게시물부터 4건씩 보여줘요. 카드를 누르면 인스타 원본이 열려요.</p>
     <div class="eq-filters">
+      <div class="eq-tabs" role="group" aria-label="묶음" id="eq-pgroup">
+        <button type="button" data-g="" aria-pressed="true">전체</button>
+        <button type="button" data-g="업계 동향" aria-pressed="false">업계 동향</button>
+        <button type="button" data-g="넥케어 동향" aria-pressed="false">넥 케어</button>
+        <button type="button" data-g="아이존 동향" aria-pressed="false">아이 케어</button>
+      </div>
       <select id="eq-brand-filter" aria-label="브랜드"></select>
       <select id="eq-sort" aria-label="정렬">
         <option value="eng">참여 많은 순</option>
@@ -739,6 +745,12 @@
   const sortSel = document.getElementById('eq-sort');
   brandSel.addEventListener('change', () => drawCards());
   sortSel.addEventListener('change', () => drawCards());
+  let postGroup = '';
+  document.getElementById('eq-pgroup').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    e.currentTarget.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    postGroup = b.dataset.g; brandSel.value = ''; drawCards();
+  });
 
   function drawCards() {
     const box = document.getElementById('eq-brands');
@@ -749,7 +761,9 @@
     const thumbs = TH.status === 'ok' ? Object.fromEntries(TH.data.map((r) => [r['게시물ID'], r['썸네일']])) : {};
     const pl = P.data.reduce((m, r) => (r['수집일'] > m ? r['수집일'] : m), '');
     const eng = (p) => (p['좋아요'] || 0) + (p['댓글'] || 0);
-    const rows = P.data.filter((r) => r['수집일'] === pl);
+    const A = dash.data('accounts');
+    const grp = A.status === 'ok' ? Object.fromEntries(A.data.map((a) => [a['핸들'], a['묶음']])) : {};
+    const rows = P.data.filter((r) => r['수집일'] === pl && (!postGroup || grp[r['핸들']] === postGroup));
     const groups = d3.groups(rows, (r) => r['핸들'])
       .map(([h, list]) => ({ h, brand: list[0]['브랜드'], list, sum: d3.sum(list, eng) }))
       .sort((a, b) => b.sum - a.sum);
